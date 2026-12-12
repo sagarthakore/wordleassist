@@ -33,9 +33,20 @@ export async function findMatchingWords(
       );
     }
 
+    let words: unknown;
     try {
-      return await response.json();
+      words = await response.json();
     } catch {
       throw new Error("Got an unexpected response from the suggestions service.");
     }
+    if (!Array.isArray(words)) {
+      throw new Error("Got an unexpected response from the suggestions service.");
+    }
+
+    // Wordle answers are exactly five letters; drop anything else the word
+    // list returns (e.g. contractions like "you'd").
+    return words
+      .filter((w): w is string => typeof w === "string")
+      .map((w) => w.toLowerCase())
+      .filter((w) => /^[a-z]{5}$/.test(w));
 }

@@ -2,6 +2,8 @@ interface SuggestionsProps {
   words: string[];
   isLoading: boolean;
   hasSearched: boolean;
+  solvedIn: number | null;
+  solvedWord: string | null;
   error: string | null;
   onRetry: () => void;
   onWordClick: (word: string) => void;
@@ -11,10 +13,25 @@ export function Suggestions({
   words,
   isLoading,
   hasSearched,
+  solvedIn,
+  solvedWord,
   error,
   onRetry,
   onWordClick,
 }: SuggestionsProps) {
+  if (solvedIn !== null) {
+    return (
+      <div className="suggestions suggestions--solved" role="status">
+        <p className="suggestions-solved-title">Solved!</p>
+        <p className="suggestions-solved-detail">
+          You got <strong>{solvedWord}</strong> in {solvedIn}{" "}
+          {solvedIn === 1 ? "guess" : "guesses"}. Press the reset button to start
+          a new puzzle.
+        </p>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="suggestions suggestions--loading">
@@ -98,14 +115,22 @@ export function Suggestions({
         <span className="suggestions-count">
           {words.length} possible word{words.length !== 1 ? "s" : ""}
         </span>
-        <span className="suggestions-hint">Click a word to fill your next guess</span>
+        <span className="suggestions-hint">
+          Best guesses first. Click one to fill your next row.
+        </span>
       </div>
       <div className="suggestions-grid">
         {words.map((word, idx) => (
           <button
-            key={idx}
-            className="suggestion-word"
+            key={word}
+            type="button"
+            className={`suggestion-word ${idx === 0 && words.length > 1 ? "suggestion-word--best" : ""}`}
             onClick={() => onWordClick(word)}
+            title={
+              idx === 0 && words.length > 1
+                ? "Best next guess: narrows the list the most"
+                : undefined
+            }
           >
             {word.toUpperCase()}
           </button>

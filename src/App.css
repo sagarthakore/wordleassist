@@ -331,6 +331,17 @@
 
 .tile--clickable {
   cursor: pointer;
+  /* Reset button defaults so clickable tiles look like the rest */
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.tile--clickable:focus-visible {
+  outline: 3px solid var(--wordle-text);
+  outline-offset: 2px;
 }
 
 .tile--clickable:hover {
@@ -629,6 +640,35 @@ button.key.key--wide {
   background: var(--wordle-correct);
   border-color: var(--wordle-correct);
   color: #ffffff;
+}
+
+.suggestion-word--best {
+  border: 2px solid var(--wordle-correct);
+  color: var(--wordle-correct);
+}
+
+.suggestion-word:focus-visible {
+  outline: 3px solid var(--wordle-text);
+  outline-offset: 2px;
+}
+
+.suggestions--solved {
+  text-align: center;
+  padding: 20px 16px;
+}
+
+.suggestions-solved-title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--wordle-correct);
+}
+
+.suggestions-solved-detail {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--wordle-text);
+  line-height: 1.5;
 }
 
 

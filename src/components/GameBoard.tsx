@@ -45,6 +45,7 @@ export function GameBoard({
                   key={colIdx}
                   letter={tile.letter}
                   status={tile.status}
+                  position={colIdx}
                   onClick={() => onTileClick(rowIdx, colIdx)}
                   isActive={rowIdx === currentRow && !lockedRows[rowIdx]}
                   isPop={

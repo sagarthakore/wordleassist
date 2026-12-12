@@ -7,6 +7,7 @@ import { GameBoard } from "./components/GameBoard";
 import { Keyboard } from "./components/Keyboard";
 import { Suggestions } from "./components/Suggestions";
 import { findMatchingWords } from "./services/wordService";
+import { filterConsistent, rankWords, type ScoredGuess } from "./lib/ranking";
 
 export type TileStatus = "empty" | "tbd" | "absent" | "present" | "correct";
 export interface TileData {
@@ -74,6 +75,47 @@ function computeConstraints(
   };
 }
 
+const STATUS_CODE: Partial<Record<TileStatus, string>> = {
+  absent: "0",
+  present: "1",
+  correct: "2",
+};
+
+// Submitted rows as guess + feedback pattern, for exact candidate filtering.
+function submittedGuesses(
+  board: TileData[][],
+  lockedRows: boolean[]
+): ScoredGuess[] {
+  return board
+    .filter((_, r) => lockedRows[r])
+    .map((row) => ({
+      word: row.map((t) => t.letter.toLowerCase()).join(""),
+      pattern: row.map((t) => STATUS_CODE[t.status] ?? "0").join(""),
+    }));
+}
+
+// Letters already confirmed green in each column by submitted rows.
+function knownGreens(
+  board: TileData[][],
+  lockedRows: boolean[]
+): (string | null)[] {
+  const greens: (string | null)[] = Array(COLS).fill(null);
+  for (let r = 0; r < ROWS; r++) {
+    if (!lockedRows[r]) continue;
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c].status === "correct") greens[c] = board[r][c].letter;
+    }
+  }
+  return greens;
+}
+
+// Index of the submitted all-green row, or -1 if the puzzle isn't solved.
+function findSolvedRow(board: TileData[][], lockedRows: boolean[]): number {
+  return board.findIndex(
+    (row, r) => lockedRows[r] && row.every((t) => t.status === "correct")
+  );
+}
+
 function App() {
   const [board, setBoard] = useState<TileData[][]>(createEmptyBoard());
   const [currentRow, setCurrentRow] = useState(0);
@@ -118,7 +160,8 @@ function App() {
         constraints.exclude
       )
         .then((results) => {
-          setSuggestions(results);
+          const guesses = submittedGuesses(boardArg, lockedArg);
+          setSuggestions(rankWords(filterConsistent(results, guesses)));
           setHasSearched(true);
         })
         .catch((err: unknown) => {
@@ -139,6 +182,7 @@ function App() {
     (key: string) => {
       if (currentRow >= ROWS) return;
       if (lockedRows[currentRow]) return;
+      if (findSolvedRow(board, lockedRows) !== -1) return;
 
       if (key === "ENTER") {
         if (currentCol < COLS) {
@@ -167,7 +211,14 @@ function App() {
         setCurrentRow(currentRow + 1);
         setCurrentCol(0);
 
-        fetchSuggestions(board, newLocked);
+        if (rowTiles.every((t) => t.status === "correct")) {
+          // Solved: no more suggestions needed.
+          setSuggestions([]);
+          setError(null);
+          setHasSearched(true);
+        } else {
+          fetchSuggestions(board, newLocked);
+        }
 
         return;
       }
@@ -188,7 +239,11 @@ function App() {
       // Letter key
       if (currentCol < COLS && /^[A-Z]$/.test(key)) {
         const newBoard = board.map((row) => row.map((t) => ({ ...t })));
-        newBoard[currentRow][currentCol] = { letter: key, status: "absent" };
+        const green = knownGreens(board, lockedRows)[currentCol];
+        newBoard[currentRow][currentCol] = {
+          letter: key,
+          status: green === key ? "correct" : "absent",
+        };
         setBoard(newBoard);
         setCurrentCol(currentCol + 1);
         triggerPop(currentCol);
@@ -249,11 +304,13 @@ function App() {
     (word: string) => {
       if (currentRow >= ROWS || lockedRows[currentRow]) return;
 
+      const greens = knownGreens(board, lockedRows);
       const newBoard = board.map((r) => r.map((t) => ({ ...t })));
       for (let c = 0; c < COLS && c < word.length; c++) {
+        const letter = word[c].toUpperCase();
         newBoard[currentRow][c] = {
-          letter: word[c].toUpperCase(),
-          status: "absent",
+          letter,
+          status: greens[c] === letter ? "correct" : "absent",
         };
       }
       // Clear remaining cols if word is shorter
@@ -325,6 +382,7 @@ function App() {
   };
 
   const canUndo = lockedRows.some((l) => l);
+  const solvedRow = findSolvedRow(board, lockedRows);
 
   const handleClear = () => {
     setBoard(createEmptyBoard());
@@ -455,6 +513,12 @@ function App() {
             words={suggestions}
             isLoading={isLoading}
             hasSearched={hasSearched}
+            solvedIn={solvedRow === -1 ? null : solvedRow + 1}
+            solvedWord={
+              solvedRow === -1
+                ? null
+                : board[solvedRow].map((t) => t.letter).join("")
+            }
             error={error}
             onRetry={handleRetry}
             onWordClick={handleSuggestionClick}
