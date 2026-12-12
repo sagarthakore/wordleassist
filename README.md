@@ -24,7 +24,9 @@ npm install
 
 ## Usage
 
-To start the development server, run:
+Suggestions come from the WordleAssist API in the separate `jumbled-function` repository. Start it first (see that repository's README); it listens on `http://localhost:7071`.
+
+Then start the development server:
 
 ```bash
 npm run dev
@@ -34,7 +36,7 @@ This will start the Vite development server and you can view the app in your bro
 
 ## Development 
 
-The main entry point for the application is `src/main.tsx`. Ths main component is `src/App.tsx`.
+The main entry point for the application is `src/main.tsx`. The main component is `src/App.tsx`.
 
 ## Environment Variables
 
@@ -43,7 +45,7 @@ For local development, you need to set up your environment variables:
 1. Copy the example environment file to local environment file:
 
 ```bash
-cp .env.local.example .env.local
+cp .env.example .env.local
 ```
 
 2. Review and adjust the API URL in the `.env.local` file if necessary. By default, the example file is configured to connect to the API's standard local development URL.
@@ -56,11 +58,11 @@ To build the project, run:
 npm run build
 ```
 
-This will run ESLint on the project files.
+This type-checks the project (`tsc -b`) and writes a production build to `dist/`.
 
 ## Linting
 
-To lint the project, run:
+To lint the project with ESLint, run:
 
 ```bash
 npm run lint
