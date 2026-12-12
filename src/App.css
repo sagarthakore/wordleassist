@@ -8,7 +8,9 @@
   min-height: 100dvh;
   max-width: 500px;
   margin: 0 auto;
-  padding: 0;
+  /* Keep content scrollable above the fixed Buy Me a Coffee button
+     (64px tall, 18px from the bottom; see index.html) */
+  padding: 0 0 96px;
   user-select: none;
   -webkit-user-select: none;
 }
